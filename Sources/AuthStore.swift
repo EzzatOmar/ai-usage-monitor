@@ -12,6 +12,21 @@ enum AuthStore {
     private static let qwenCloudKeyName = "aiUsageMonitor.qwenCloudApiKey"
 
     private static let openCodeGoKeyName = "aiUsageMonitor.openCodeGoApiKey"
+    private static let commandCodeKeyName = "aiUsageMonitor.commandCodeApiKey"
+
+    static func loadCommandCodeAPIKey() -> String? {
+        self.trimmedNonempty(self.defaults.string(forKey: self.commandCodeKeyName))
+    }
+
+    static func saveCommandCodeAPIKey(_ value: String) -> Bool {
+        guard let trimmed = self.trimmedNonempty(value) else { return false }
+        self.defaults.set(trimmed, forKey: self.commandCodeKeyName)
+        return true
+    }
+
+    static func clearCommandCodeAPIKey() {
+        self.defaults.removeObject(forKey: self.commandCodeKeyName)
+    }
 
     static func loadOpenCodeGoAPIKey() -> String? {
         self.trimmedNonempty(self.defaults.string(forKey: self.openCodeGoKeyName))

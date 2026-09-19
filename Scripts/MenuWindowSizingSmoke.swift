@@ -67,6 +67,19 @@ final class MenuSizingSmokeDelegate: NSObject, NSApplicationDelegate {
         }
         try await self.assertFits(window, step: "all providers off")
 
+        model.providerEnabled[.commandCode] = true
+        model.snapshot = UsageSnapshot(results: [ProviderUsageResult(
+            provider: .commandCode,
+            primaryWindow: UsageWindow(usedPercent: 25, resetAt: nil, windowSeconds: 18_000),
+            secondaryWindow: UsageWindow(usedPercent: 60, resetAt: nil, windowSeconds: 604_800),
+            tertiaryWindow: UsageWindow(usedPercent: 20, resetAt: nil, windowSeconds: nil),
+            accountLabel: "GOAT · subscription credits", lastUpdated: Date()
+        )], lastUpdated: Date(), isRefreshing: false)
+        try await self.assertFits(window, step: "Command Code three-window subscription")
+        model.setProviderEnabled(.commandCode, false)
+        try await self.assertFits(window, step: "Command Code populated row off")
+        model.snapshot = .empty
+
         model.openAIAccounts = [.defaultAccount(), OpenAIAccountProfile(
             id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", name: "Work", isEnabled: true, storage: .managed
         )]

@@ -11,6 +11,7 @@ enum ProviderID: String, CaseIterable, Sendable {
     case qwenCloud = "QwenCloud"
     case cursor = "Cursor"
     case openCodeGo = "OpenCode Go"
+    case commandCode = "Command Code"
 }
 
 struct ProviderClientID: Hashable, Sendable {
@@ -134,9 +135,11 @@ struct ProviderUsageResult: Sendable, Equatable, Identifiable {
         ProviderClientID(provider: self.provider, accountID: self.accountID)
     }
 
-    /// Go can be blocked by any of its three windows; preserve other providers' primary-only behavior.
+    /// Three-window coding plans use their tightest included allowance, excluding purchased credits.
     var menuRemainingPercent: Double? {
-        guard self.provider == .openCodeGo else { return self.primaryWindow?.remainingPercent }
+        guard self.provider == .openCodeGo || self.provider == .commandCode else {
+            return self.primaryWindow?.remainingPercent
+        }
         return [self.primaryWindow, self.secondaryWindow, self.tertiaryWindow]
             .compactMap { $0?.remainingPercent }.min()
     }

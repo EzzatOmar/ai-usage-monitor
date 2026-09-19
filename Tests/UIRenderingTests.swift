@@ -18,7 +18,7 @@ final class UIRenderingTests: XCTestCase {
         renderer.proposedSize = ProposedViewSize(width: 480, height: 620)
 
         XCTAssertNotNil(renderer.nsImage)
-        XCTAssertEqual(ProviderID.allCases.count, 10)
+        XCTAssertEqual(ProviderID.allCases.count, 11)
     }
 
     @MainActor
@@ -121,6 +121,41 @@ final class UIRenderingTests: XCTestCase {
         model.cancelOpenCodeGoKeyEditor()
         XCTAssertFalse(model.showOpenCodeGoKeyEditor)
         XCTAssertEqual(model.openCodeGoAPIKeyInput, "")
+    }
+
+    @MainActor
+    func test_commandCodeRendersThreeWindowsAndKeyEditorSaveCancelRemove() throws {
+        let original = AuthStore.loadCommandCodeAPIKey()
+        defer {
+            if let original { _ = AuthStore.saveCommandCodeAPIKey(original) }
+            else { AuthStore.clearCommandCodeAPIKey() }
+        }
+        let model = self.makeModel()
+        model.providerEnabled = Dictionary(uniqueKeysWithValues: ProviderID.allCases.map { ($0, $0 == .commandCode) })
+        model.openAIAccounts = [.defaultAccount(isEnabled: false)]
+        model.snapshot = UsageSnapshot(results: [try CommandCodeUsageCore.decodeUsage(
+            credits: CommandCodeTests.credits, subscription: CommandCodeTests.subscription, now: Date()
+        )], lastUpdated: Date(), isRefreshing: false)
+        let menu = ImageRenderer(content: MenuBarRootView(model: model, onOpenSettings: {}))
+        XCTAssertNotNil(menu.nsImage)
+        XCTAssertEqual(model.activeUsageRows.map(\.provider), [.commandCode])
+        XCTAssertEqual(model.menuBarTitle, "AI 40%")
+        model.openCommandCodeKeyEditor()
+        XCTAssertTrue(model.showCommandCodeKeyEditor)
+        XCTAssertNotNil(ImageRenderer(content: SettingsRootView(model: model)).nsImage)
+        model.commandCodeAPIKeyInput = " saved-test-key\n"
+        model.saveCommandCodeKey()
+        XCTAssertEqual(AuthStore.loadCommandCodeAPIKey(), "saved-test-key")
+        XCTAssertFalse(model.showCommandCodeKeyEditor)
+        XCTAssertEqual(model.commandCodeAPIKeyInput, "")
+        model.openCommandCodeKeyEditor()
+        XCTAssertEqual(model.commandCodeAPIKeyInput, "saved-test-key")
+        model.cancelCommandCodeKeyEditor()
+        XCTAssertFalse(model.showCommandCodeKeyEditor)
+        XCTAssertEqual(model.commandCodeAPIKeyInput, "")
+        model.clearAuth(for: .commandCode)
+        XCTAssertNil(AuthStore.loadCommandCodeAPIKey())
+        XCTAssertFalse(AuthStore.saveCommandCodeAPIKey(" \n"))
     }
 
     @MainActor

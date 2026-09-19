@@ -12,6 +12,7 @@ A native SwiftUI macOS menu bar app that shows remaining subscription usage for 
 - QwenCloud
 - Cursor
 - OpenCode Go
+- Command Code
 
 Tiny footprint: ~27 MB RAM, refreshes every 5 minutes.
 
@@ -52,6 +53,7 @@ Download the latest `.dmg` from [Releases](../../releases/latest), open it, and 
 - Includes Cursor Individual usage by reusing the session already stored by the signed-in Cursor app. `CURSOR_SESSION_TOKEN` is available as a manual override.
 - Reads Cursor's dashboard usage endpoints without making model requests or requiring an Admin API key.
 - Includes OpenCode Go's 5-hour, weekly, and monthly quotas via its read-only usage API. Uses a pasted key, `OPENCODE_GO_API_KEY`, or existing local OpenCode Go auth.
+- Includes Command Code's 5-hour, weekly, and monthly subscription credits via its read-only billing APIs. Uses a pasted key, `COMMAND_CODE_API_KEY`, or the local Command Code login.
 
 ## Build
 
@@ -99,3 +101,6 @@ follow the latest release automatically, without a website version update.
 - For OpenCode Go, open **Settings → OpenCode Go → Set key** and paste the API key associated with your Go subscription. Alternatively, connect Go in OpenCode; the app reads the `opencode-go` API entry in `$XDG_DATA_HOME/opencode/auth.json` (default `~/.local/share/opencode/auth.json`) without modifying it.
 - OpenCode Go uses `GET https://opencode.ai/zen/go/v1/usage` with bearer-key authentication; it never makes inference requests. All three reset timestamps come from the server, including the subscription-month reset. The tightest of Go's three windows contributes to the menu-bar percentage.
 - Removing the saved Go key falls back to environment/local credentials. Disable the provider to stop polling. A Zen-only key without an active Go subscription cannot return Go usage.
+- For Command Code, open **Settings → Command Code → Set key**, or sign in with `cmd auth login` so the app can read the top-level `apiKey` from `~/.commandcode/auth.json`. `COMMAND_CODE_API_KEY` is also supported. Local auth is never modified; removing a saved key falls back to environment/local auth.
+- Command Code uses bearer-authenticated `GET /alpha/whoami`, `/alpha/billing/credits`, and `/alpha/billing/subscriptions` on `api.commandcode.ai`, scoped to the key's organization when applicable. It never calls an inference endpoint. The short window is **5 hours, not daily**; reset dates come from the server, and the tightest of the three windows contributes to the menu-bar percentage.
+- Command Code percentages cover **included subscription credits only**. Extra purchased/free credits can allow continued use even when a subscription window is exhausted. Monthly allowances follow the official CLI 1.58.0 catalog (Go, GOAT, legacy/current Pro, Max 10×/20×, Teams Pro); unknown/custom/pay-as-you-go or inactive plans display an explicit error instead of a guessed percentage. These alpha endpoints and plan allowances may change upstream.

@@ -46,7 +46,7 @@ await withTaskGroup(of: ProviderUsageResult.self) { group in
 - If fetch succeeds: update `lastGood[result.id]` and mark `isStale = false`
 - If fetch fails: use `lastGood[result.id]` with `isStale = true` and new errorState
 - Falls back to current result if no cached
-- Preserves all three subscription windows, including OpenCode Go's monthly `tertiaryWindow`
+- Preserves all three subscription windows, including OpenCode Go and Command Code's monthly `tertiaryWindow`
 
 #### Publishing
 - Updates continuations for all subscribers
@@ -79,6 +79,7 @@ Persistence layer for authentication credentials using UserDefaults and Keychain
 - `aiUsageMonitor.cerebrasApiKey`
 - `aiUsageMonitor.qwenCloudApiKey`
 - `aiUsageMonitor.openCodeGoApiKey`
+- `aiUsageMonitor.commandCodeApiKey`
 
 ### API Pattern
 Each credential has three methods:
@@ -110,6 +111,7 @@ Static path resolution methods:
 - Managed OpenAI account paths come from `OpenAIAccountProfile`, not environment variables
 - `claudeCredentialsPath()`, `geminiSettingsPath()`, `geminiOAuthPath()`
 - `openCodeAuthPath()` — respects absolute `XDG_DATA_HOME`, otherwise uses `~/.local/share/opencode/auth.json`
+- `commandCodeAuthPath()` — production `~/.commandcode/auth.json` only; never staging/BYOK credentials
 - Uses `FileManager.default.homeDirectoryForCurrentUser`
 
 ### JSONFile (enum)

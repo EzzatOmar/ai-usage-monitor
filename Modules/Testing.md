@@ -10,6 +10,7 @@ XCTest-based tests for AIUsageMonitor. Tests use stub clients to isolate units u
 - `Tests/ProviderDecodingTests.swift` - API response decoding tests
 - `Tests/OpenAIAccountTests.swift` - named account metadata, OAuth callback/PKCE, secure auth files, rotation, and login state
 - `Tests/ProviderSelectionTests.swift` - enabled provider/account quota selection
+- `Tests/CommandCodeTests.swift` - official CLI quota/auth contract fixtures, known-plan monthly caps, reset parsing, org-scoped read-only requests, and safe failures
 - `Tests/UIRenderingTests.swift` - menu, Settings, and AppKit window lifecycle rendering
 - `Tests/MenuWindowSizingTests.swift` - actual window geometry with automatic hosting constraints disabled, stale-frame recovery, and bridge lifecycle
 - `Scripts/test_menu_window_sizing.sh` - standalone real MenuBarExtra toggle/reopen smoke test; run on a macOS GUI session (also required by release CI)

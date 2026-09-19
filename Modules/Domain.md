@@ -8,7 +8,7 @@ Contains core domain models and types used throughout the application. All types
 ### ProviderID (enum)
 - CaseIterable enum for all supported AI providers
 - RawValue is String (provider name)
-- Cases: claude, codex, gemini, zai, cerebras, kimi, minimax, qwenCloud, cursor, openCodeGo
+- Cases: claude, codex, gemini, zai, cerebras, kimi, minimax, qwenCloud, cursor, openCodeGo, commandCode
 - Used for iteration in UI and lookup in results
 
 ### ProviderClientID (struct)
@@ -31,8 +31,8 @@ Contains core domain models and types used throughout the application. All types
 ### ProviderUsageResult (struct)
 - Result of a fetchUsage() call from a provider client
 - Properties: provider, optional accountID, primaryWindow, secondaryWindow, tertiaryWindow, accountLabel, lastUpdated, errorState, isStale
-- OpenCode Go uses primary/secondary/tertiary for 5-hour/weekly/monthly windows.
-- `menuRemainingPercent` selects Go's tightest window; other providers retain primary-only behavior.
+- OpenCode Go and Command Code use primary/secondary/tertiary for 5-hour/weekly/monthly windows.
+- `menuRemainingPercent` selects those coding plans' tightest window; other providers retain primary-only behavior. Command Code percentages exclude purchased/free credits.
 - Computed `id` returns `ProviderClientID`
 - Equatable, Sendable
 - Never thrown; always returned

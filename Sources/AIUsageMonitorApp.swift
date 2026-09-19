@@ -21,6 +21,7 @@ struct AIUsageMonitorApp: App {
                     QwenCloudClient(),
                     CursorClient(),
                     OpenCodeGoClient(),
+                    CommandCodeClient(),
                 ],
                 dynamicClients: {
                     OpenAIAccountStore.loadAccounts()

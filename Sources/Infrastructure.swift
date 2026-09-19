@@ -44,6 +44,10 @@ enum LocalPaths {
         return dataHome.appendingPathComponent("opencode").appendingPathComponent("auth.json")
     }
 
+    static func commandCodeAuthPath(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
+        home.appendingPathComponent(".commandcode").appendingPathComponent("auth.json")
+    }
+
     static func claudeCredentialsPath() -> URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".claude")

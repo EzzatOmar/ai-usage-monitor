@@ -190,20 +190,28 @@ final class UsageStoreTests: XCTestCase {
     }
 
     func test_openCodeGoPreservesAllThreeWindowsOnFailureAndRecovers() async {
-        let enabled = AuthStore.isProviderEnabled(.openCodeGo)
-        AuthStore.setProviderEnabled(.openCodeGo, true)
-        defer { AuthStore.setProviderEnabled(.openCodeGo, enabled) }
+        await self.verifyThreeWindowRecovery(provider: .openCodeGo)
+    }
+
+    func test_commandCodePreservesAllThreeWindowsOnFailureAndRecovers() async {
+        await self.verifyThreeWindowRecovery(provider: .commandCode)
+    }
+
+    private func verifyThreeWindowRecovery(provider: ProviderID) async {
+        let enabled = AuthStore.isProviderEnabled(provider)
+        AuthStore.setProviderEnabled(provider, true)
+        defer { AuthStore.setProviderEnabled(provider, enabled) }
         let now = Date()
         let good = ProviderUsageResult(
-            provider: .openCodeGo,
+            provider: provider,
             primaryWindow: UsageWindow(usedPercent: 10, resetAt: now, windowSeconds: 18_000),
             secondaryWindow: UsageWindow(usedPercent: 20, resetAt: now, windowSeconds: 604_800),
             tertiaryWindow: UsageWindow(usedPercent: 80, resetAt: now, windowSeconds: nil),
             lastUpdated: now
         )
-        let store = UsageStore(clients: [StubClient(providerID: .openCodeGo, responses: [
+        let store = UsageStore(clients: [StubClient(providerID: provider, responses: [
             good,
-            ProviderUsageResult(provider: .openCodeGo, lastUpdated: now.addingTimeInterval(60), errorState: .tokenExpired),
+            ProviderUsageResult(provider: provider, lastUpdated: now.addingTimeInterval(60), errorState: .tokenExpired),
             good,
         ])])
         await store.refreshNow()

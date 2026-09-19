@@ -65,6 +65,8 @@ struct SettingsRootView: View {
             self.model.openQwenCloudKeyEditor()
         case .openCodeGo:
             self.model.openOpenCodeGoKeyEditor()
+        case .commandCode:
+            self.model.openCommandCodeKeyEditor()
         case .claude, .codex, .gemini, .cursor:
             break
         }
@@ -119,6 +121,16 @@ struct SettingsRootView: View {
                 input: self.$model.openCodeGoAPIKeyInput,
                 onCancel: { self.model.cancelOpenCodeGoKeyEditor() },
                 onSave: { self.model.saveOpenCodeGoKey() }
+            )
+        case .commandCode where self.model.showCommandCodeKeyEditor:
+            APIKeySettingsEditor(
+                title: "Set Command Code API key",
+                instructions: "Paste your Command Code API key from commandcode.ai. Otherwise, the local Command Code login is used automatically.",
+                warning: "Shows included subscription credits only, not extra credits. Removing a saved key falls back to environment/local auth; disable the provider to stop monitoring.",
+                placeholder: "COMMAND_CODE_API_KEY",
+                input: self.$model.commandCodeAPIKeyInput,
+                onCancel: { self.model.cancelCommandCodeKeyEditor() },
+                onSave: { self.model.saveCommandCodeKey() }
             )
         case .qwenCloud where self.model.showQwenCloudKeyEditor:
             APIKeySettingsEditor(
@@ -312,7 +324,7 @@ private struct ProviderSettingsRow: View {
                 self.onClaudeKeychainAccess()
             }
             .controlSize(.small)
-        case .zai, .cerebras, .kimi, .minimax, .qwenCloud, .openCodeGo:
+        case .zai, .cerebras, .kimi, .minimax, .qwenCloud, .openCodeGo, .commandCode:
             HStack(spacing: 4) {
                 Button("Set key") {
                     self.onSetKey()
@@ -355,6 +367,8 @@ private struct ProviderSettingsRow: View {
             return "Uses the signed-in Cursor app session."
         case .openCodeGo:
             return "5-hour, weekly, and monthly usage via API key or local OpenCode auth."
+        case .commandCode:
+            return "5-hour, weekly, and monthly subscription credits via API key or local Command Code auth."
         }
     }
 }

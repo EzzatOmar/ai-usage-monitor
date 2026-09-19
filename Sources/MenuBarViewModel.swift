@@ -36,6 +36,8 @@ final class MenuBarViewModel {
     var showMinimaxKeyEditor: Bool = false
     var openCodeGoAPIKeyInput: String = ""
     var showOpenCodeGoKeyEditor: Bool = false
+    var commandCodeAPIKeyInput: String = ""
+    var showCommandCodeKeyEditor: Bool = false
     var qwenCloudAPIKeyInput: String = ""
     var qwenCloudAPIKeyError: String?
     var showQwenCloudKeyEditor: Bool = false
@@ -328,6 +330,27 @@ final class MenuBarViewModel {
         self.showMinimaxKeyEditor = false
     }
 
+    func openCommandCodeKeyEditor() {
+        self.commandCodeAPIKeyInput = AuthStore.loadCommandCodeAPIKey() ?? ""
+        self.showCommandCodeKeyEditor = true
+    }
+
+    func saveCommandCodeKey() {
+        let trimmed = self.commandCodeAPIKeyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            AuthStore.clearCommandCodeAPIKey()
+        } else {
+            _ = AuthStore.saveCommandCodeAPIKey(trimmed)
+        }
+        self.cancelCommandCodeKeyEditor()
+        self.refreshNow()
+    }
+
+    func cancelCommandCodeKeyEditor() {
+        self.commandCodeAPIKeyInput = ""
+        self.showCommandCodeKeyEditor = false
+    }
+
     func openOpenCodeGoKeyEditor() {
         self.openCodeGoAPIKeyInput = AuthStore.loadOpenCodeGoAPIKey() ?? ""
         self.showOpenCodeGoKeyEditor = true
@@ -399,6 +422,9 @@ final class MenuBarViewModel {
         case .openCodeGo:
             AuthStore.clearOpenCodeGoAPIKey()
             self.cancelOpenCodeGoKeyEditor()
+        case .commandCode:
+            AuthStore.clearCommandCodeAPIKey()
+            self.cancelCommandCodeKeyEditor()
         }
         self.refreshNow()
     }

@@ -150,6 +150,16 @@ reset timestamps.
 - Never calls inference endpoints, scrapes dashboard cookies, or displays raw response bodies.
 - See [decision 0003](../ledger/0003-monitor-opencode-go-three-windows.md) and [A5 research](../tasks/a/A5.md).
 
+### CommandCodeClient
+
+- Uses only bearer-authenticated `GET https://api.commandcode.ai/alpha/whoami`, `/alpha/billing/credits`, and `/alpha/billing/subscriptions`. Billing requests include URL-encoded `orgId` when whoami supplies `org.id`.
+- Priority: saved AuthStore key, `COMMAND_CODE_API_KEY`, then top-level `apiKey` in `~/.commandcode/auth.json`. Never reads staging/local-environment auth or nested BYOK provider keys, and never modifies the CLI file.
+- `CommandCodeUsageCore` maps `windowLimits.fiveHour` and `.weekly` `used / cap` to percentages. Reset timestamps are Unix milliseconds; subscription timestamps may also be ISO8601. An unopened rolling window can have a null/zero reset.
+- Monthly remaining quota is `credits.monthlyCredits` divided by the official CLI 1.58.0 plan allowance, with reset from `data.currentPeriodEnd`. Known IDs: individual-go=10, individual-goat=70, individual-pro=30, individual-pro-v1=80, individual-max=150, individual-ultra=300, teams-pro=40. IDs normalize underscores/case but match exactly; unknown/custom/pay-as-you-go/inactive plans fail explicitly.
+- Do not include purchased/free credits or infer monthly allowance from `/usage/summary` total cost. The short window is 5-hour, not daily. The tightest subscription window contributes to the menu title; purchased credits can still permit use after quota exhaustion.
+- A partial/malformed response fails the fetch so all three cached windows remain stale together. No inference calls, cookies, response-body display, or credential-bearing error descriptions.
+- See [decision 0006](../ledger/0006-monitor-command-code-subscription-credits.md) and [A6 research](../tasks/a/A6.md). Fixtures are derived from the official CLI contract, not a live authenticated account capture.
+
 ### CursorClient
 
 - Supports signed-in Cursor accounts without an Admin API key.

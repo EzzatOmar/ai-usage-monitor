@@ -205,8 +205,11 @@ private struct ProviderRow: View {
         if self.provider == .openCodeGo, self.result?.errorState == .tokenExpired {
             return "OpenCode Go key rejected; replace it in Settings or reconnect OpenCode Go"
         }
+        if self.provider == .commandCode, self.result?.errorState == .tokenExpired {
+            return "Command Code key rejected; replace it in Settings or run 'cmd auth login'"
+        }
         if self.result?.errorState == .authNeeded,
-           [.zai, .cerebras, .kimi, .minimax, .qwenCloud, .openCodeGo].contains(self.provider) {
+           [.zai, .cerebras, .kimi, .minimax, .qwenCloud, .openCodeGo, .commandCode].contains(self.provider) {
             return "Add the provider API key in Settings"
         }
         return rawDetail
@@ -214,7 +217,7 @@ private struct ProviderRow: View {
 
     private var primaryWindowLabel: String {
         switch self.provider {
-        case .qwenCloud, .openCodeGo:
+        case .qwenCloud, .openCodeGo, .commandCode:
             return "5h: "
         case .cursor:
             return "API: "
