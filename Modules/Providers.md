@@ -177,3 +177,12 @@ reset timestamps.
   no inference endpoint is called.
 - These dashboard endpoints are undocumented and isolated in
   `CursorDashboardTransport` so schema or route changes can be replaced.
+
+### MeliousClient
+
+- Settings opens a temporary WebKit sign-in window. Connect validates the session before saving eligible cookies in a separate app-owned WebKit store. The CLI API key has no documented quota contract.
+- Polls `GET https://api.melious.ai/v1/auth/session/me` and, for subscribers, `GET /v1/billing/subscription`. Only concurrency plans use `GET /v1/billing/subscription/token-estimate`. No inference or browser profile access.
+- `MeliousUsageCore` uses `current_energy / max_energy` for energy plans. A positive `energy_regen_rate`, `energy_regen_interval` (seconds) and `last_energy_regen_at` determine the next incremental refill below the cap.
+- Concurrency plans show `current_concurrent_requests` out of `max_concurrency` at the last poll. Calculate a daily percentage only when the server provides `max_daily_requests` and `daily_requests_used`. Daily limits reset at midnight UTC.
+- Non-subscribers show `credits_balance` in EUR. Only capped energy and daily usage contribute to the menu title. A failed refresh preserves stale data until the session is disconnected or replaced.
+- See [decision 0007](../ledger/0007-monitor-melious-dashboard-usage.md) and [A7](../tasks/a/A7.md). The dashboard endpoints are undocumented. Fixtures follow the public client.

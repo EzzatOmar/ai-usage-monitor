@@ -41,6 +41,8 @@ actor UsageStore {
     private var snapshot: UsageSnapshot = .empty
     private var continuations: [UUID: AsyncStream<UsageSnapshot>.Continuation] = [:]
     private var lastGood: [ProviderClientID: ProviderUsageResult] = [:]
+    private var sessionVersions: [ProviderID: UInt] = [:]
+    private var activeRefreshes = 0
 
     init(
         clients: [any ProviderClient],
@@ -96,11 +98,21 @@ actor UsageStore {
         await self.refresh(mode: .credentialAuthorization(provider))
     }
 
+    /// A disconnected or replaced session must never inherit another account's stale usage.
+    func sessionChanged(for provider: ProviderID) async {
+        self.sessionVersions[provider, default: 0] += 1
+        self.lastGood = self.lastGood.filter { $0.key.provider != provider }
+        self.snapshot.results.removeAll { $0.provider == provider }
+        await self.refresh(mode: .manual, only: provider)
+    }
+
     private func removeContinuation(id: UUID) {
         self.continuations.removeValue(forKey: id)
     }
 
-    private func refresh(mode: UsageRefreshMode) async {
+    private func refresh(mode: UsageRefreshMode, only provider: ProviderID? = nil) async {
+        let versions = self.sessionVersions
+        self.activeRefreshes += 1
         self.snapshot.isRefreshing = true
         self.publish()
 
@@ -117,19 +129,19 @@ actor UsageStore {
         self.lastGood = self.lastGood.filter {
             $0.key.provider != .codex || activeCodexIDs.contains($0.key)
         }
-        // Start with existing results to preserve order/stale data while refreshing.
-        var currentResults = self.snapshot.results.filter {
+        self.snapshot.results = self.snapshot.results.filter {
             $0.provider != .codex || activeCodexIDs.contains($0.id)
         }
 
         await withTaskGroup(of: ProviderUsageResult.self) { group in
-            for client in activeClients {
+            for client in activeClients where provider == nil || client.providerID == provider {
                 group.addTask {
                     await self.fetchUsageWithRetry(for: client, now: now, mode: mode)
                 }
             }
             
             for await result in group {
+                guard versions[result.provider] == self.sessionVersions[result.provider] else { continue }
                 // Determine the final result for this provider (fresh or stale fallback)
                 let finalResult: ProviderUsageResult
                 
@@ -153,20 +165,21 @@ actor UsageStore {
                     finalResult = result
                 }
                 
-                // Update the local results list
-                if let index = currentResults.firstIndex(where: { $0.id == finalResult.id }) {
-                    currentResults[index] = finalResult
+                // Merge into the live snapshot so overlapping polls cannot restore a removed session.
+                if let index = self.snapshot.results.firstIndex(where: { $0.id == finalResult.id }) {
+                    self.snapshot.results[index] = finalResult
                 } else {
-                    currentResults.append(finalResult)
+                    self.snapshot.results.append(finalResult)
                 }
-                
-                // Publish intermediate state
-                self.snapshot = UsageSnapshot(results: currentResults, lastUpdated: now, isRefreshing: true)
+
+                self.snapshot.lastUpdated = max(self.snapshot.lastUpdated ?? now, now)
                 self.publish()
             }
         }
 
-        self.snapshot = UsageSnapshot(results: currentResults, lastUpdated: now, isRefreshing: false)
+        self.activeRefreshes -= 1
+        self.snapshot.isRefreshing = self.activeRefreshes > 0
+        self.snapshot.lastUpdated = max(self.snapshot.lastUpdated ?? now, now)
         self.publish()
     }
 
@@ -187,6 +200,7 @@ actor UsageStore {
               mode.isScheduled
         {
             let backoffSeconds = errorState.retryAfter ?? min(pow(2.0, Double(attempt)), 8)
+            guard backoffSeconds.isFinite, backoffSeconds < Double(UInt64.max) / 1_000_000_000 else { break }
             let nanoseconds = UInt64(max(0.25, backoffSeconds) * 1_000_000_000)
             await self.retrySleep(nanoseconds)
             attempt += 1

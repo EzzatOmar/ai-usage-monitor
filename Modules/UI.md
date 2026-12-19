@@ -98,6 +98,7 @@ Each row has a persisted toggle. Configuration controls are provider-specific:
 - OpenCode Go and Command Code — three labeled quota rows (5h, Weekly, Monthly); their tightest window contributes to the menu title. Command Code's plan label clarifies that percentages cover subscription credits, not purchased/free balances.
 - OpenAI/Codex — one default-path account plus named app-managed accounts with browser login/re-login.
 - Gemini, Cursor — local-login/session description; no key editor.
+- Melious — Sign in opens a temporary WebKit sheet. Connect validates the session, and the trash action disconnects it locally. Show energy refill timing separately from daily resets. A credits-only or concurrency-only row has a label without a percentage.
 
 Keep API inputs in `SecureField`, trim on save through view-model actions, and
 show the existing QwenCloud validation error inline. OpenAI account names use

@@ -22,6 +22,7 @@ struct AIUsageMonitorApp: App {
                     CursorClient(),
                     OpenCodeGoClient(),
                     CommandCodeClient(),
+                    MeliousClient(),
                 ],
                 dynamicClients: {
                     OpenAIAccountStore.loadAccounts()

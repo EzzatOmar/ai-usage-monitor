@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor
 struct SettingsRootView: View {
     @Bindable var model: MenuBarViewModel
+    @State private var showMeliousLogin = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -27,10 +28,12 @@ struct SettingsRootView: View {
                                     set: { self.model.setProviderEnabled(provider, $0) }
                                 ),
                                 claudeKeychainEnabled: self.model.claudeKeychainEnabled,
+                                meliousConnected: self.model.meliousConnected,
                                 onClaudeKeychainAccess: { self.model.enableClaudeKeychainAccess() },
-                                onSetKey: { self.openKeyEditor(for: provider) },
-                                onRemoveKey: { self.model.clearAuth(for: provider) }
+                                onConfigure: { self.configure(provider) },
+                                onRemove: { self.model.clearAuth(for: provider) }
                             )
+                            .disabled(provider == .melious && self.model.disconnectingMelious)
 
                             self.keyEditor(for: provider)
                         }
@@ -49,9 +52,12 @@ struct SettingsRootView: View {
         }
         .padding(16)
         .frame(width: 480, height: 620)
+        .sheet(isPresented: self.$showMeliousLogin) {
+            MeliousLoginView(onConnected: self.model.meliousDidConnect)
+        }
     }
 
-    private func openKeyEditor(for provider: ProviderID) {
+    private func configure(_ provider: ProviderID) {
         switch provider {
         case .zai:
             self.model.openZAIKeyEditor()
@@ -67,6 +73,8 @@ struct SettingsRootView: View {
             self.model.openOpenCodeGoKeyEditor()
         case .commandCode:
             self.model.openCommandCodeKeyEditor()
+        case .melious:
+            self.showMeliousLogin = true
         case .claude, .codex, .gemini, .cursor:
             break
         }
@@ -292,9 +300,10 @@ private struct ProviderSettingsRow: View {
     let provider: ProviderID
     @Binding var isEnabled: Bool
     let claudeKeychainEnabled: Bool
+    let meliousConnected: Bool
     let onClaudeKeychainAccess: () -> Void
-    let onSetKey: () -> Void
-    let onRemoveKey: () -> Void
+    let onConfigure: () -> Void
+    let onRemove: () -> Void
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -324,15 +333,27 @@ private struct ProviderSettingsRow: View {
                 self.onClaudeKeychainAccess()
             }
             .controlSize(.small)
+        case .melious:
+            HStack(spacing: 4) {
+                Button(self.meliousConnected ? "Sign in again" : "Sign in", action: self.onConfigure)
+                if self.meliousConnected {
+                    Button(role: .destructive, action: self.onRemove) {
+                        Image(systemName: "trash")
+                    }
+                    .accessibilityLabel("Disconnect Melious")
+                    .help("Remove the Melious session from this app")
+                }
+            }
+            .controlSize(.small)
         case .zai, .cerebras, .kimi, .minimax, .qwenCloud, .openCodeGo, .commandCode:
             HStack(spacing: 4) {
                 Button("Set key") {
-                    self.onSetKey()
+                    self.onConfigure()
                 }
                 .controlSize(.small)
 
                 Button(role: .destructive) {
-                    self.onRemoveKey()
+                    self.onRemove()
                 } label: {
                     Image(systemName: "trash")
                 }
@@ -369,6 +390,8 @@ private struct ProviderSettingsRow: View {
             return "5-hour, weekly, and monthly usage via API key or local OpenCode auth."
         case .commandCode:
             return "5-hour, weekly, and monthly subscription credits via API key or local Command Code auth."
+        case .melious:
+            return "Uses your Melious dashboard to show energy, daily requests or credits."
         }
     }
 }

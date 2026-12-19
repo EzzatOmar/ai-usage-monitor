@@ -12,6 +12,7 @@ enum ProviderID: String, CaseIterable, Sendable {
     case cursor = "Cursor"
     case openCodeGo = "OpenCode Go"
     case commandCode = "Command Code"
+    case melious = "Melious"
 }
 
 struct ProviderClientID: Hashable, Sendable {

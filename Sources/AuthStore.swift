@@ -14,6 +14,12 @@ enum AuthStore {
     private static let openCodeGoKeyName = "aiUsageMonitor.openCodeGoApiKey"
     private static let commandCodeKeyName = "aiUsageMonitor.commandCodeApiKey"
 
+    /// Only the connection flag belongs in defaults. WebKit owns the Melious session.
+    static var meliousConnected: Bool {
+        get { self.defaults.bool(forKey: "aiUsageMonitor.meliousConnected") }
+        set { self.defaults.set(newValue, forKey: "aiUsageMonitor.meliousConnected") }
+    }
+
     static func loadCommandCodeAPIKey() -> String? {
         self.trimmedNonempty(self.defaults.string(forKey: self.commandCodeKeyName))
     }

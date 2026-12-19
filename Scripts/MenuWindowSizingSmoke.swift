@@ -78,6 +78,15 @@ final class MenuSizingSmokeDelegate: NSObject, NSApplicationDelegate {
         try await self.assertFits(window, step: "Command Code three-window subscription")
         model.setProviderEnabled(.commandCode, false)
         try await self.assertFits(window, step: "Command Code populated row off")
+        model.providerEnabled[.melious] = true
+        model.snapshot = UsageSnapshot(results: [ProviderUsageResult(
+            provider: .melious,
+            primaryWindow: UsageWindow(usedPercent: 70, resetAt: Date().addingTimeInterval(900), windowSeconds: nil),
+            accountLabel: "30 of 100 energy", lastUpdated: Date()
+        )], lastUpdated: Date(), isRefreshing: false)
+        try await self.assertFits(window, step: "Melious energy and next refill")
+        model.setProviderEnabled(.melious, false)
+        try await self.assertFits(window, step: "Melious populated row off")
         model.snapshot = .empty
 
         model.openAIAccounts = [.defaultAccount(), OpenAIAccountProfile(

@@ -105,6 +105,7 @@ let store = UsageStore(clients: [StubClient(...)])
 - **QwenCloud**: **Blocked for now.** Do not continue Token Plan Individual quota work until QwenCloud adds an API-key-authenticated usage endpoint. See `Modules/Providers.md` under “QwenCloudClient” for findings and restart criteria.
 - **Cursor**: Reuse the local Cursor session from read-only `state.vscdb` or Cursor Agent `auth.json`. Query undocumented dashboard usage endpoints only, never persist/log the session, and never call an inference endpoint.
 - **Command Code**: Read-only alpha whoami/credits/subscriptions APIs; 5-hour (not daily), weekly, and monthly subscription credits only. Monthly cap follows the official CLI catalog; distinguish legacy Pro from Pro v1 and never guess unknown/custom/PAYG caps. See Modules/Providers.md and ledger 0006.
+- **Melious**: Explicit in-app dashboard sign-in only. Use read-only session, subscription and concurrency GETs. Keep session cookies isolated in WebKit. Energy refills incrementally. Never infer a daily cap from active slots or convert credits to a quota percentage. See Modules/Providers.md and ledger 0007.
 
 ### Debug (#if DEBUG)
 - Add static decodeUsageResponse() methods for testing

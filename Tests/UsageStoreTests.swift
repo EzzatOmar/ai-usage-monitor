@@ -4,9 +4,9 @@ import XCTest
 private struct StubClient: ProviderClient {
     let providerID: ProviderID
     let responses: [ProviderUsageResult]
-    let onFetch: (@Sendable () -> Void)?
+    let onFetch: (@Sendable () async -> Void)?
 
-    init(providerID: ProviderID, responses: [ProviderUsageResult], onFetch: (@Sendable () -> Void)? = nil) {
+    init(providerID: ProviderID, responses: [ProviderUsageResult], onFetch: (@Sendable () async -> Void)? = nil) {
         self.providerID = providerID
         self.responses = responses
         self.onFetch = onFetch
@@ -17,7 +17,7 @@ private struct StubClient: ProviderClient {
     }
 
     func fetchUsage(now: Date, mode _: UsageRefreshMode) async -> ProviderUsageResult {
-        self.onFetch?()
+        await self.onFetch?()
         if self.responses.count <= 1 {
             return self.responses.first ?? ProviderUsageResult(provider: self.providerID, lastUpdated: now)
         }
@@ -187,6 +187,78 @@ final class UsageStoreTests: XCTestCase {
         XCTAssertEqual(result?.secondaryWindow, secondary)
         XCTAssertEqual(result?.errorState, .authNeeded)
         XCTAssertTrue(result?.isStale == true)
+    }
+
+    func test_meliousFailureKeepsStaleUsageUntilDisconnectRefreshesOnlyMelious() async {
+        self.enableMeliousForTest()
+        let now = Date()
+        let energy = UsageWindow(usedPercent: 70, resetAt: now.addingTimeInterval(300), windowSeconds: nil)
+        let good = ProviderUsageResult(provider: .melious, primaryWindow: energy, accountLabel: "30 / 100 energy", lastUpdated: now)
+        let failure = ProviderUsageResult(provider: .melious, lastUpdated: now.addingTimeInterval(60), errorState: .networkError("Offline"))
+        let disconnected = ProviderUsageResult(provider: .melious, lastUpdated: now.addingTimeInterval(90), errorState: .authNeeded)
+        let other = ProviderUsageResult(provider: .codex, accountID: "work", lastUpdated: now)
+        let otherFetches = LockedInt()
+        let store = UsageStore(clients: [
+            StubClient(providerID: .melious, responses: [good, failure, disconnected]),
+            StubClient(providerID: .codex, responses: [other], onFetch: { otherFetches.increment() }),
+        ])
+
+        await store.refreshNow()
+        await store.refreshNow()
+        var updates = await store.updates().makeAsyncIterator()
+        let stale = await updates.next()?.results.first { $0.provider == .melious }
+        XCTAssertEqual(stale?.primaryWindow, energy)
+        XCTAssertEqual(stale?.accountLabel, good.accountLabel)
+        XCTAssertEqual(stale?.lastUpdated, now)
+        XCTAssertEqual(stale?.errorState, failure.errorState)
+        XCTAssertEqual(stale?.isStale, true)
+
+        await store.sessionChanged(for: .melious)
+        let cleared = await updates.next()
+        XCTAssertEqual(cleared?.results, [other])
+        let final = await firstSnapshot(from: store)
+        XCTAssertEqual(final.results.first { $0.provider == .melious }, disconnected)
+        XCTAssertEqual(final.results.first { $0.provider == .codex }, other)
+        XCTAssertEqual(otherFetches.value, 2)
+    }
+
+    func test_replacedMeliousSessionIgnoresOldInFlightResponse() async {
+        self.enableMeliousForTest()
+        let started = expectation(description: "Old session fetch started")
+        let gate = AsyncStream<Void>.makeStream()
+        let old = ProviderUsageResult(provider: .melious, accountLabel: "Old credits", lastUpdated: Date())
+        let replacement = ProviderUsageResult(provider: .melious, accountLabel: "New credits", lastUpdated: Date())
+        let holder = DynamicClientHolder([StubClient(providerID: .melious, responses: [old], onFetch: {
+            started.fulfill()
+            for await _ in gate.stream {}
+        })])
+        let store = UsageStore(clients: [], dynamicClients: { holder.clients })
+        async let previousFetch: Void = store.refreshNow()
+        await fulfillment(of: [started], timeout: 3)
+        let failure = ProviderUsageResult(provider: .melious, lastUpdated: Date(), errorState: .networkError("Offline"))
+        holder.clients = [StubClient(providerID: .melious, responses: [replacement, failure])]
+        await store.sessionChanged(for: .melious)
+        var updates = await store.updates().makeAsyncIterator()
+        let pending = await updates.next()
+        XCTAssertEqual(pending?.results, [replacement])
+        XCTAssertEqual(pending?.isRefreshing, true)
+
+        gate.continuation.finish()
+        await previousFetch
+        let completed = await updates.next()
+        XCTAssertEqual(completed?.results, [replacement])
+        XCTAssertEqual(completed?.isRefreshing, false)
+
+        await store.refreshNow()
+        let stale = await firstSnapshot(from: store).results.first
+        XCTAssertEqual(stale?.accountLabel, replacement.accountLabel)
+        XCTAssertEqual(stale?.isStale, true)
+    }
+
+    private func enableMeliousForTest() {
+        guard !AuthStore.isProviderEnabled(.melious) else { return }
+        AuthStore.setProviderEnabled(.melious, true)
+        addTeardownBlock { AuthStore.setProviderEnabled(.melious, false) }
     }
 
     func test_openCodeGoPreservesAllThreeWindowsOnFailureAndRecovers() async {

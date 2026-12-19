@@ -21,6 +21,7 @@ Thread-safe polling engine that coordinates provider clients and publishes updat
 - `start()`, `stop()` - Control poll loop
 - `refreshNow()` - Immediate refresh from UI
 - `authorizeCredentials(for:)` - Explicit provider credential authorization from UI
+- `sessionChanged(for:)` — clear cached results on Melious connection changes, reject late responses for the old session and refresh only the affected provider.
 - `updates() -> AsyncStream<UsageSnapshot>` - Subscribe to state changes
 
 ### Implementation Details
@@ -80,6 +81,7 @@ Persistence layer for authentication credentials using UserDefaults and Keychain
 - `aiUsageMonitor.qwenCloudApiKey`
 - `aiUsageMonitor.openCodeGoApiKey`
 - `aiUsageMonitor.commandCodeApiKey`
+- `aiUsageMonitor.meliousConnected` (Bool). Session cookies live only in the dedicated WebKit store.
 
 ### API Pattern
 Each credential has three methods:

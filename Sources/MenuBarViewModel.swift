@@ -38,6 +38,8 @@ final class MenuBarViewModel {
     var showOpenCodeGoKeyEditor: Bool = false
     var commandCodeAPIKeyInput: String = ""
     var showCommandCodeKeyEditor: Bool = false
+    private(set) var meliousConnected = AuthStore.meliousConnected
+    private(set) var disconnectingMelious = false
     var qwenCloudAPIKeyInput: String = ""
     var qwenCloudAPIKeyError: String?
     var showQwenCloudKeyEditor: Bool = false
@@ -397,6 +399,11 @@ final class MenuBarViewModel {
         self.showQwenCloudKeyEditor = false
     }
 
+    func meliousDidConnect() {
+        self.meliousConnected = true
+        Task { await self.store.sessionChanged(for: .melious) }
+    }
+
     func clearAuth(for provider: ProviderID) {
         switch provider {
         case .claude:
@@ -425,6 +432,15 @@ final class MenuBarViewModel {
         case .commandCode:
             AuthStore.clearCommandCodeAPIKey()
             self.cancelCommandCodeKeyEditor()
+        case .melious:
+            self.disconnectingMelious = true
+            Task {
+                await MeliousSessionStore.shared.disconnect()
+                self.meliousConnected = false
+                self.disconnectingMelious = false
+                await self.store.sessionChanged(for: .melious)
+            }
+            return
         }
         self.refreshNow()
     }

@@ -18,7 +18,7 @@ final class UIRenderingTests: XCTestCase {
         renderer.proposedSize = ProposedViewSize(width: 480, height: 620)
 
         XCTAssertNotNil(renderer.nsImage)
-        XCTAssertEqual(ProviderID.allCases.count, 11)
+        XCTAssertEqual(ProviderID.allCases.count, 12)
     }
 
     @MainActor
@@ -156,6 +156,36 @@ final class UIRenderingTests: XCTestCase {
         model.clearAuth(for: .commandCode)
         XCTAssertNil(AuthStore.loadCommandCodeAPIKey())
         XCTAssertFalse(AuthStore.saveCommandCodeAPIKey(" \n"))
+    }
+
+    @MainActor
+    func test_meliousMenuDistinguishesRefillsDailyResetsAndCredits() throws {
+        let model = self.makeModel()
+        model.providerEnabled = Dictionary(uniqueKeysWithValues: ProviderID.allCases.map { ($0, $0 == .melious) })
+        model.openAIAccounts = [.defaultAccount(isEnabled: false)]
+        let now = Date()
+        let energy = UsageWindow(usedPercent: 70, resetAt: now.addingTimeInterval(300), windowSeconds: nil)
+        let overdue = UsageWindow(usedPercent: 70, resetAt: now.addingTimeInterval(-60), windowSeconds: nil)
+        let full = UsageWindow(usedPercent: 0, resetAt: nil, windowSeconds: nil)
+        let daily = UsageWindow(usedPercent: 45, resetAt: now.addingTimeInterval(3600), windowSeconds: 86_400)
+        XCTAssertTrue(energy.meliousMenuText.hasPrefix("Energy 30% left - Next refill"))
+        XCTAssertEqual(overdue.meliousMenuText, "Energy 30% left - Refill due")
+        XCTAssertEqual(full.meliousMenuText, "Energy 100% left")
+        XCTAssertTrue(daily.meliousMenuText.hasPrefix("Daily 55% left - Resets"))
+
+        func render(_ window: UsageWindow?, label: String, title: String) throws -> CGFloat {
+            let result = ProviderUsageResult(provider: .melious, primaryWindow: window, accountLabel: label, lastUpdated: now)
+            model.snapshot = UsageSnapshot(results: [result], lastUpdated: now, isRefreshing: false)
+            XCTAssertEqual(model.activeUsageRows.map(\.provider), [.melious])
+            XCTAssertEqual(model.menuBarTitle, title)
+            let menu = ImageRenderer(content: MenuBarRootView(model: model, onOpenSettings: {}))
+            return try XCTUnwrap(menu.nsImage).size.height
+        }
+
+        let energyHeight = try render(energy, label: "30 / 100 energy", title: "AI 30%")
+        let dailyHeight = try render(daily, label: "55 / 100 requests", title: "AI 55%")
+        let creditsHeight = try render(nil, label: "8 credits", title: "AI --")
+        XCTAssertLessThan(creditsHeight, min(energyHeight, dailyHeight))
     }
 
     @MainActor

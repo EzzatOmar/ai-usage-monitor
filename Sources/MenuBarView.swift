@@ -85,6 +85,20 @@ struct MenuBarRootView: View {
     }
 }
 
+extension UsageWindow {
+    /// Energy refills incrementally. Only the daily request allowance resets in full.
+    var meliousMenuText: String {
+        let remaining = "\(Int(self.remainingPercent.rounded()))% left"
+        if self.windowSeconds == 86_400 {
+            return "Daily \(remaining) - \(RelativeTimeFormatter.resetText(self.resetAt))"
+        }
+        let energy = "Energy \(remaining)"
+        guard let refill = self.resetAt else { return energy }
+        guard refill > Date() else { return "\(energy) - Refill due" }
+        return "\(energy) - Next refill \(refill.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))"
+    }
+}
+
 private struct ProviderRow: View {
     let result: ProviderUsageResult?
     let provider: ProviderID
@@ -101,6 +115,12 @@ private struct ProviderRow: View {
                     if !result.modelWindows.isEmpty {
                         ForEach(result.modelWindows, id: \.modelId) { item in
                             Text("\(item.modelId)    \(Int(item.window.remainingPercent.rounded()))% left - \(RelativeTimeFormatter.resetText(item.window.resetAt))")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } else if self.provider == .melious {
+                        if let primary = result.primaryWindow {
+                            Text(primary.meliousMenuText)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -201,6 +221,12 @@ private struct ProviderRow: View {
         }
         if self.provider == .cursor, self.result?.errorState == .tokenExpired {
             return "Cursor session expired; sign into Cursor again"
+        }
+        if self.provider == .melious, self.result?.errorState == .authNeeded {
+            return "Sign in to Melious in Settings"
+        }
+        if self.provider == .melious, self.result?.errorState == .tokenExpired {
+            return "Melious session expired. Sign in again in Settings."
         }
         if self.provider == .openCodeGo, self.result?.errorState == .tokenExpired {
             return "OpenCode Go key rejected; replace it in Settings or reconnect OpenCode Go"

@@ -13,6 +13,7 @@ A native SwiftUI macOS menu bar app that shows remaining subscription usage for 
 - Cursor
 - OpenCode Go
 - Command Code
+- Melious
 
 Tiny footprint: ~27 MB RAM, refreshes every 5 minutes.
 
@@ -54,6 +55,7 @@ Download the latest `.dmg` from [Releases](../../releases/latest), open it, and 
 - Reads Cursor's dashboard usage endpoints without making model requests or requiring an Admin API key.
 - Includes OpenCode Go's 5-hour, weekly, and monthly quotas via its read-only usage API. Uses a pasted key, `OPENCODE_GO_API_KEY`, or existing local OpenCode Go auth.
 - Includes Command Code's 5-hour, weekly, and monthly subscription credits via its read-only billing APIs. Uses a pasted key, `COMMAND_CODE_API_KEY`, or the local Command Code login.
+- Shows Melious energy and the next refill, concurrent requests and any daily allowance, or a pay-as-you-go credit balance.
 
 ## Build
 
@@ -104,3 +106,6 @@ follow the latest release automatically, without a website version update.
 - For Command Code, open **Settings → Command Code → Set key**, or sign in with `cmd auth login` so the app can read the top-level `apiKey` from `~/.commandcode/auth.json`. `COMMAND_CODE_API_KEY` is also supported. Local auth is never modified; removing a saved key falls back to environment/local auth.
 - Command Code uses bearer-authenticated `GET /alpha/whoami`, `/alpha/billing/credits`, and `/alpha/billing/subscriptions` on `api.commandcode.ai`, scoped to the key's organization when applicable. It never calls an inference endpoint. The short window is **5 hours, not daily**; reset dates come from the server, and the tightest of the three windows contributes to the menu-bar percentage.
 - Command Code percentages cover **included subscription credits only**. Extra purchased/free credits can allow continued use even when a subscription window is exhausted. Monthly allowances follow the official CLI 1.58.0 catalog (Go, GOAT, legacy/current Pro, Max 10×/20×, Teams Pro); unknown/custom/pay-as-you-go or inactive plans display an explicit error instead of a guessed percentage. These alpha endpoints and plan allowances may change upstream.
+- For [Melious](https://melious.ai/), go to **Settings → Melious → Sign in**, complete sign-in in the app, then choose **Connect**. If the identity provider blocks embedded sign-in, try Melious’s email link option. The app saves the Melious session in its own WebKit store. The trash button disconnects it locally and clears cached usage. Turning off the toggle just stops polling.
+- Melious checks the same read-only endpoints as the [subscription dashboard](https://melious.ai/account/subscription). These endpoints are undocumented and may change. The app never sends a model request. The [Melious CLI removed usage reporting](https://melious.ai/docs/cli/migration).
+- [Energy](https://melious.ai/docs/concepts/energy) refills in steps. The countdown shows the next refill. On concurrency plans, the row shows running requests at the last poll and any daily quota, which resets at midnight UTC. Only energy and daily allowances contribute a percentage to the menu title. Accounts without a subscription show available euro credits.

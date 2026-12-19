@@ -15,6 +15,7 @@
 - [x]: [A4](a/A4.md) - add managed OpenAI account login
 - [x]: [A5](a/A5.md) - monitor OpenCode Go subscription usage
 - [x]: [A6](a/A6.md) - monitor Command Code subscription usage
+- [~]: [A7](a/A7.md) - monitor Melious usage
 
 <!-- Example: - [ ]: [A1](a/A1.md) - concise addition title -->
 
